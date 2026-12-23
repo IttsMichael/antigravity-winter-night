@@ -2,19 +2,34 @@
 
 A very dark winter theme for Antigravity (`#030304` / `#111115` / `#17171c`) with falling snow, sculpted top-edge snow cover, subtle corner frost, an interactive flat-vector Christmas scene on the message box, and a persistent settings panel (`❄` in the bottom-right corner).
 
-## Quick Install (macOS — no Node.js required)
+## Quick Install (macOS)
 
+### Option 1: Bash (no Node.js required)
+Uses `node` if installed, or automatically falls back to Antigravity's own bundled Electron runtime.
+
+**Install:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/IttsMichael/antigravity-winter-night/main/install-macos.sh | bash
 ```
 
-*(If `/Applications/Antigravity.app` requires admin rights, use `| sudo bash`.)*
-
-### Full Undo (macOS)
-
+**Full undo:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/IttsMichael/antigravity-winter-night/main/install-macos.sh | bash -s -- undo
 ```
+
+### Option 2: Node.js directly
+
+**Install:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/IttsMichael/antigravity-winter-night/main/install-macos.js | node
+```
+
+**Full undo:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/IttsMichael/antigravity-winter-night/main/install-macos.js | node - undo
+```
+
+> **Note:** If `/Applications/Antigravity.app` requires admin permissions, prefix `bash` or `node` with `sudo` (e.g., `| sudo bash` or `| sudo node`). The installer automatically preserves your real user home directory and file ownership.
 
 After Antigravity relaunches, select **Winter Night** under **Settings > Appearance > Preset**.
 

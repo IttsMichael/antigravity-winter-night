@@ -13,14 +13,27 @@ if command -v node >/dev/null 2>&1; then
   exit $?
 fi
 
-# 2. Otherwise use Antigravity's own bundled Electron Node runtime (no Node.js install needed)
-for APP in "/Applications/Antigravity.app" "$HOME/Applications/Antigravity.app"; do
-  BIN="$APP/Contents/MacOS/Antigravity"
-  if [ -x "$BIN" ]; then
-    ELECTRON_RUN_AS_NODE=1 "$BIN" "$TMP_JS" "$@"
+# 2. Resolve real user's home if invoked under sudo
+USER_HOME="$HOME"
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -d "/Users/$SUDO_USER" ]; then
+  USER_HOME="/Users/$SUDO_USER"
+fi
+
+# 3. Use Antigravity's own bundled Electron runtime (no Node.js install needed)
+for APP in "/Applications/Antigravity.app" "$USER_HOME/Applications/Antigravity.app"; do
+  MACOS_DIR="$APP/Contents/MacOS"
+  if [ -x "$MACOS_DIR/Antigravity" ]; then
+    ELECTRON_RUN_AS_NODE=1 "$MACOS_DIR/Antigravity" "$TMP_JS" "$@"
     exit $?
+  elif [ -d "$MACOS_DIR" ]; then
+    for CANDIDATE in "$MACOS_DIR"/*; do
+      if [ -f "$CANDIDATE" ] && [ -x "$CANDIDATE" ]; then
+        ELECTRON_RUN_AS_NODE=1 "$CANDIDATE" "$TMP_JS" "$@"
+        exit $?
+      fi
+    done
   fi
 done
 
-echo "Could not find node or Antigravity.app in /Applications or ~/Applications." >&2
+echo "Could not find node or Antigravity.app in /Applications or $USER_HOME/Applications." >&2
 exit 1

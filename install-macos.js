@@ -53,7 +53,45 @@ try {
 ${MARKER_END}
 `;
 
-const HOME = os.homedir();
+function resolveRealUserHome() {
+  const sudoUser = process.env.SUDO_USER;
+  if (sudoUser && sudoUser !== 'root') {
+    const macHome = path.join('/Users', sudoUser);
+    if (fs.existsSync(macHome)) return macHome;
+    try {
+      const out = cp.execFileSync('dscl', ['.', '-read', `/Users/${sudoUser}`, 'NFSHomeDirectory'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      const m = out.match(/NFSHomeDirectory:\s*(.+)/);
+      if (m && m[1]) return m[1].trim();
+    } catch (_) {}
+  }
+  return os.homedir();
+}
+
+function chownIfSudo(targetPath) {
+  const uid = Number(process.env.SUDO_UID);
+  const gid = Number(process.env.SUDO_GID);
+  if (!Number.isInteger(uid) || !Number.isInteger(gid) || uid <= 0) return;
+  try {
+    fs.chownSync(targetPath, uid, gid);
+  } catch (_) {}
+}
+
+function mkdirOwned(dirPath) {
+  fs.mkdirSync(dirPath, { recursive: true });
+  // Ensure newly created directories under ~/.gemini belong to the real user when run under sudo
+  const parts = [];
+  let cur = dirPath;
+  while (cur && cur !== HOME && cur !== path.dirname(cur)) {
+    parts.push(cur);
+    cur = path.dirname(cur);
+  }
+  for (const p of parts) chownIfSudo(p);
+}
+
+const HOME = resolveRealUserHome();
 const PLUGIN_DIR = path.join(HOME, '.gemini', 'config', 'plugins', 'winter-night');
 const OVERLAY_DIR = path.join(HOME, '.gemini', 'antigravity', 'winter-night');
 const OVERLAY_PATH = path.join(OVERLAY_DIR, 'overlay.js');
@@ -155,6 +193,7 @@ function computeIntegrity(contentBuf, blockSize = 4194304) {
 }
 
 function quitAntigravity() {
+  if (process.platform !== 'darwin') return;
   try {
     cp.execFileSync('osascript', ['-e', 'tell application "Antigravity" to quit'], { stdio: 'ignore' });
     cp.execFileSync('sleep', ['2'], { stdio: 'ignore' });
@@ -162,21 +201,43 @@ function quitAntigravity() {
 }
 
 function launchAntigravity(appPath) {
+  if (process.platform !== 'darwin') return;
   try {
-    cp.spawn('open', ['-a', appPath], { detached: true, stdio: 'ignore' }).unref();
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.ELECTRON_RUN_AS_NODE;
+    const sudoUser = process.env.SUDO_USER;
+    const child =
+      sudoUser && sudoUser !== 'root' && process.getuid && process.getuid() === 0
+        ? cp.spawn('sudo', ['-u', sudoUser, 'open', '-a', appPath], {
+            detached: true,
+            stdio: 'ignore',
+            env: cleanEnv,
+          })
+        : cp.spawn('open', ['-a', appPath], {
+            detached: true,
+            stdio: 'ignore',
+            env: cleanEnv,
+          });
+    child.on('error', () => {});
+    child.unref();
   } catch (_) {}
 }
 
 function install(customAppPath) {
   console.log('1/3 Installing Winter Night theme plugin (colors)...');
-  fs.mkdirSync(path.join(PLUGIN_DIR, 'themes'), { recursive: true });
-  fs.writeFileSync(path.join(PLUGIN_DIR, 'plugin.json'), EMBEDDED_PLUGIN_JSON, 'utf8');
-  fs.writeFileSync(path.join(PLUGIN_DIR, 'themes', 'winter-night.json'), EMBEDDED_THEME_JSON, 'utf8');
+  mkdirOwned(path.join(PLUGIN_DIR, 'themes'));
+  const pluginJsonPath = path.join(PLUGIN_DIR, 'plugin.json');
+  const themeJsonPath = path.join(PLUGIN_DIR, 'themes', 'winter-night.json');
+  fs.writeFileSync(pluginJsonPath, EMBEDDED_PLUGIN_JSON, 'utf8');
+  fs.writeFileSync(themeJsonPath, EMBEDDED_THEME_JSON, 'utf8');
+  chownIfSudo(pluginJsonPath);
+  chownIfSudo(themeJsonPath);
   console.log('   Theme plugin installed at:', PLUGIN_DIR);
 
   console.log('2/3 Installing Winter Night overlay script...');
-  fs.mkdirSync(OVERLAY_DIR, { recursive: true });
+  mkdirOwned(OVERLAY_DIR);
   fs.writeFileSync(OVERLAY_PATH, EMBEDDED_OVERLAY_JS, 'utf8');
+  chownIfSudo(OVERLAY_PATH);
   console.log('   Overlay script installed at:', OVERLAY_PATH);
 
   console.log('3/3 Locating Antigravity.app...');
