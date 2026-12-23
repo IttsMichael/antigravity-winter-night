@@ -2,18 +2,18 @@
 
 A very dark winter theme for Antigravity (`#030304` / `#111115` / `#17171c`) with falling snow, sculpted top-edge snow cover, subtle corner frost, an interactive flat-vector Christmas scene on the message box, and a persistent settings panel (`❄` in the bottom-right corner).
 
-## Quick Install (macOS)
+## Quick Install (macOS — no Node.js required)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/IttsMichael/antigravity-winter-night/main/install-macos.js | node
+curl -fsSL https://raw.githubusercontent.com/IttsMichael/antigravity-winter-night/main/install-macos.sh | bash
 ```
 
-*(If `/Applications/Antigravity.app` requires admin rights, run with `sudo node` instead of `node`.)*
+*(If `/Applications/Antigravity.app` requires admin rights, use `| sudo bash`.)*
 
 ### Full Undo (macOS)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/IttsMichael/antigravity-winter-night/main/install-macos.js | node - undo
+curl -fsSL https://raw.githubusercontent.com/IttsMichael/antigravity-winter-night/main/install-macos.sh | bash -s -- undo
 ```
 
 After Antigravity relaunches, select **Winter Night** under **Settings > Appearance > Preset**.
